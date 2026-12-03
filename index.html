@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم أداء المتدربين — البيانات الحية الفورية</title>
+  <style>
+    :root {
+      --bg-page: #f3f6fa;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-soft: #e2e8f0;
+      --blue: #2589bd;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #eab308;
+      --whatsapp: #22c55e;
+      --whatsapp-hover: #16a34a;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      padding: 28px 18px 50px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .page-header h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 6px;
+    }
+
+    .last-updated {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* بطاقات المؤشرات الرئيسية */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      padding: 18px 14px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+    }
+
+    .kpi-card.blue::before { background: var(--blue); }
+    .kpi-card.green::before { background: var(--green); }
+    .kpi-card.red::before { background: var(--red); }
+    .kpi-card.amber::before { background: var(--amber); }
+
+    .kpi-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #0f172a;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* شريط التحكم والتحديث */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .btn-refresh {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 11px 26px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(37, 137, 189, 0.28);
+      transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-refresh:hover {
+      background: #1d74a1;
+      transform: translateY(-1px);
+    }
+
+    .btn-refresh:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .filter-select {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    /* بطاقة الجدول */
+    .table-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+    }
+
+    .table-card h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      color: #1e293b;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 920px;
+    }
+
+    thead th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 13px 12px;
+      border-bottom: 2px solid var(--border-soft);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 14px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 0.93rem;
+      color: #1e293b;
+    }
+
+    tbody tr:hover {
+      background: #f8fbff;
+    }
+
+    .avatar-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 5px;
+      background: #2f5597;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      margin-left: 8px;
+    }
+
+    .learner-cell {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-pass {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status-fail {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .rating-cell {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .star-icon {
+      color: #f59e0b;
+      margin-right: 3px;
+    }
+
+    .msg-cell {
+      text-align: right;
+      max-width: 340px;
+      min-width: 240px;
+      font-size: 0.87rem;
+      color: #334155;
+      line-height: 1.5;
+    }
+
+    .remedial-tag {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: #0369a1;
+      font-weight: 600;
+    }
+
+    .btn-whatsapp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--whatsapp);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.86rem;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-whatsapp:hover {
+      background: var(--whatsapp-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-whatsapp.disabled {
+      background: #cbd5e1;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 540px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <h1>لوحة تحكم أداء المتدربين (البيانات الحية الفورية)</h1>
+      <div class="last-updated" id="lastUpdatedText">جاري تحميل البيانات...</div>
+    </header>
+
+    <!-- بطاقات المؤشرات الرئيسية -->
+    <section class="kpi-grid">
+      <div class="kpi-card blue">
+        <div class="kpi-title">إجمالي المتعلمين</div>
+        <div class="kpi-value" id="kpiTotalLearners">0</div>
+        <div class="kpi-sub">سجل مكتمل في المتابعة</div>
+      </div>
+
+      <div class="kpi-card green">
+        <div class="kpi-title">متوسط الدرجات</div>
+        <div class="kpi-value" id="kpiAvgScore">0%</div>
+        <div class="kpi-sub" id="kpiScoreDetail">الاختبار البعدي</div>
+      </div>
+
+      <div class="kpi-card red">
+        <div class="kpi-title">نسبة الاجتياز</div>
+        <div class="kpi-value" id="kpiPassRate">0%</div>
+        <div class="kpi-sub" id="kpiPassDetail">0 من 0 متدرب</div>
+      </div>
+
+      <div class="kpi-card amber">
+        <div class="kpi-title">متوسط التقييم</div>
+        <div class="kpi-value" id="kpiAvgRating">0.0 / 5</div>
+        <div class="kpi-sub">تقييم التجربة التعليمية</div>
+      </div>
+    </section>
+
+    <!-- زر التحديث والفلترة -->
+    <div class="toolbar">
+      <button type="button" class="btn-refresh" id="refreshBtn" onclick="loadDashboardData()">
+        تحديث البيانات الآن
+      </button>
+
+      <select class="filter-select" id="statusFilter" onchange="renderTable()">
+        <option value="ALL">عرض الكل</option>
+        <option value="اجتاز">اجتاز فقط</option>
+        <option value="لم يجتز">لم يجتز فقط</option>
+      </select>
+    </div>
+
+    <!-- جدول سجل أداء المتدربين الحي -->
+    <section class="table-card">
+      <h2>سجل أداء المتدربين الحي</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>اسم المتعلم</th>
+              <th>البريد الإلكتروني</th>
+              <th>الدرجة</th>
+              <th>الحالة</th>
+              <th>التقييم</th>
+              <th>نص الرسالة</th>
+              <th>تواصل</th>
+            </tr>
+          </thead>
+          <tbody id="learnersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * إعداد مصدر البيانات:
+     * ضع هنا رابط Google Sheet المنشور كـ CSV (Publish to web -> CSV)
+     * أو رابط JSON من n8n / Google Apps Script.
+     * اتركه فارغاً "" لاستخدام البيانات التجريبية المدمجة أثناء العرض الفوري.
+     */
+    const DATA_SOURCE_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQKvSWWMzt-wzk3dPnMrrO9XlSUKeOYEIdxlEAGRvpjKt7T6oUAAgGrxGEMNZ9bhgdIjr2ReS6y7DMi/pub?output=csv";
+
+    const SAMPLE_RECORDS = [
+      {
+        learner_name: "علي فاروق نجار",
+        learner_email: "ali.farouq.najar@gmail.com",
+        learner_phone: "201273769069",
+        pre_score: 10,
+        post_score: 20,
+        max_score: 20,
+        pass_status: "اجتاز",
+        learner_rating: 5,
+        remedial_slides: "محتوى علاجي 2: قراءة مؤشرات الأداء في لوحة المتابعة الحية",
+        ai_message:
+          "أهلاً بك يا علي، تحسنت درجتك من 10 إلى 20 من 20 بعد مراجعتك لشريحة «محتوى علاجي 2: قراءة مؤشرات الأداء في لوحة المتابعة الحية». أحسنت الإتقان واستمر في التطبيق العملي!"
+      },
+      {
+        learner_name: "سارة محمود حسن",
+        learner_email: "sara.mahmoud@example.com",
+        learner_phone: "201012345678",
+        pre_score: 0,
+        post_score: 10,
+        max_score: 20,
+        pass_status: "لم يجتز",
+        learner_rating: 4,
+        remedial_slides: "محتوى علاجي 1: آلية إرسال متغيرات Storyline عبر Webhook",
+        ai_message:
+          "أهلاً يا سارة، خطوة جيدة بانتقالك من 0 إلى 10 من 20. ننصحك بمراجعة شريحة «محتوى علاجي 1: آلية إرسال متغيرات Storyline عبر Webhook» ثم إعادة المحاولة بثقة."
+      }
+    ];
+
+    let allRecords = [];
+
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildWhatsAppUrl(phone, message) {
+      const cleanPhone = String(phone || "").replace(/[^\d]/g, "").replace(/^00/, "");
+      if (!cleanPhone) return "";
+      const encodedText = encodeURIComponent(String(message || "").trim());
+      return `https://wa.me/${cleanPhone}?text=${encodedText}`;
+    }
+
+    // تحليل CSV بسيط يدعم النصوص المحاطة بعلامات اقتباس
+    function parseCSV(csvText) {
+      const lines = csvText.trim().split(/\r?\n/);
+      if (lines.length < 2) return [];
+      const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+      return lines.slice(1).map((line) => {
+        const values = [];
+        let current = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === "," && !inQuotes) {
+            values.push(current.trim());
+            current = "";
+          } else {
+            current += ch;
+          }
+        }
+        values.push(current.trim());
+        const obj = {};
+        headers.forEach((header, idx) => {
+          obj[header] = values[idx] || "";
+        });
+        return obj;
+      });
+    }
+
+    function normalizeRecord(raw) {
+      const postScore = Number(raw.post_score ?? raw.score ?? 0);
+      const preScore = Number(raw.pre_score ?? 0);
+      const maxScore = Number(raw.max_score ?? 20) || 20;
+      const rating = Math.min(5, Math.max(1, Number(raw.learner_rating ?? raw.rating ?? 5)));
+      const passStatus =
+        String(raw.pass_status || raw.status || "").trim() ||
+        (postScore >= maxScore * 0.5 ? "اجتاز" : "لم يجتز");
+
+      const name = String(raw.learner_name || raw.name || "متدرب").trim();
+      const message = String(
+        raw.ai_message ||
+          raw.message ||
+          `مرحباً ${name}، نتيجتك الحالية ${postScore}/${maxScore} (${passStatus}).`
+      ).trim();
+
+      return {
+        learner_name: name,
+        learner_email: String(raw.learner_email || raw.email || "").trim(),
+        learner_phone: String(raw.learner_phone || raw.phone || "").trim(),
+        pre_score: preScore,
+        post_score: postScore,
+        max_score: maxScore,
+        pass_status: passStatus,
+        learner_rating: rating,
+        remedial_slides: String(raw.remedial_slides || "").trim(),
+        ai_message: message,
+        whatsapp_link: raw.whatsapp_link || buildWhatsAppUrl(raw.learner_phone || raw.phone, message)
+      };
+    }
+
+    function updateKPIs(records) {
+      const total = records.length;
+      document.getElementById("kpiTotalLearners").textContent = total;
+
+      if (total === 0) {
+        document.getElementById("kpiAvgScore").textContent = "0%";
+        document.getElementById("kpiScoreDetail").textContent = "لا توجد بيانات بعد";
+        document.getElementById("kpiPassRate").textContent = "0%";
+        document.getElementById("kpiPassDetail").textContent = "0 من 0 متدرب";
+        document.getElementById("kpiAvgRating").textContent = "0.0 / 5";
+        return;
+      }
+
+      const sumPercent = records.reduce((acc, r) => {
+        return acc + (r.post_score / r.max_score) * 100;
+      }, 0);
+      const avgPercent = Math.round(sumPercent / total);
+
+      const sumPost = records.reduce((acc, r) => acc + r.post_score, 0);
+      const avgPost = (sumPost / total).toFixed(1);
+      const maxRef = records[0].max_score;
+
+      const passedCount = records.filter((r) => r.pass_status.includes("اجتاز") && !r.pass_status.includes("لم")).length;
+      const passRate = Math.round((passedCount / total) * 100);
+
+      const sumRating = records.reduce((acc, r) => acc + r.learner_rating, 0);
+      const avgRating = (sumRating / total).toFixed(1);
+
+      document.getElementById("kpiAvgScore").textContent = `${avgPercent}%`;
+      document.getElementById("kpiScoreDetail").textContent = `متوسط الدرجة: ${avgPost} من ${maxRef}`;
+      document.getElementById("kpiPassRate").textContent = `${passRate}%`;
+      document.getElementById("kpiPassDetail").textContent = `${passedCount} من ${total} متدرب`;
+      document.getElementById("kpiAvgRating").textContent = `${avgRating} / 5`;
+    }
+
+    function renderTable() {
+      const filterValue = document.getElementById("statusFilter").value;
+      const tbody = document.getElementById("learnersTableBody");
+
+      const filtered = allRecords.filter((r) => {
+        if (filterValue === "ALL") return true;
+        if (filterValue === "اجتاز") {
+          return r.pass_status.includes("اجتاز") && !r.pass_status.includes("لم");
+        }
+        return r.pass_status.includes("لم") || !r.pass_status.includes("اجتاز");
+      });
+
+      updateKPIs(allRecords);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="padding: 24px; color: #64748b;">
+              لا توجد سجلات مطابقة للعرض حالياً.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((r) => {
+          const initials = escapeHtml(r.learner_name.slice(0, 3) || "مت");
+          const isPassed = r.pass_status.includes("اجتاز") && !r.pass_status.includes("لم");
+          const badgeClass = isPassed ? "status-pass" : "status-fail";
+          const waHref = buildWhatsAppUrl(r.learner_phone, r.ai_message);
+          const remedialHtml =
+            r.remedial_slides && !r.remedial_slides.includes("لا توجد")
+              ? `<span class="remedial-tag">إحالة: ${escapeHtml(r.remedial_slides)}</span>`
+              : "";
+
+          const waButton = waHref
+            ? `<a class="btn-whatsapp" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">واتساب</a>`
+            : `<span class="btn-whatsapp disabled">واتساب</span>`;
+
+          return `
+            <tr>
+              <td>
+                <div class="learner-cell">
+                  <span class="avatar-badge">${initials}</span>
+                  <span>${escapeHtml(r.learner_name)}</span>
+                </div>
+              </td>
+              <td dir="ltr">${escapeHtml(r.learner_email || "—")}</td>
+              <td><strong>${r.post_score}</strong> / ${r.max_score}</td>
+              <td><span class="status-badge ${badgeClass}">${escapeHtml(r.pass_status)}</span></td>
+              <td class="rating-cell"><span class="star-icon">★</span>${r.learner_rating}</td>
+              <td class="msg-cell">
+                <div>${escapeHtml(r.ai_message)}</div>
+                ${remedialHtml}
+              </td>
+              <td>${waButton}</td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    async function loadDashboardData() {
+      const btn = document.getElementById("refreshBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري التحديث...";
+
+      try {
+        if (!DATA_SOURCE_URL) {
+          allRecords = SAMPLE_RECORDS.map(normalizeRecord);
+        } else {
+          const separator = DATA_SOURCE_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${DATA_SOURCE_URL}${separator}t=${Date.now()}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const contentType = res.headers.get("content-type") || "";
+          const rawText = await res.text();
+
+          if (contentType.includes("application/json") || rawText.trim().startsWith("[") || rawText.trim().startsWith("{")) {
+            const parsed = JSON.parse(rawText);
+            const list = Array.isArray(parsed) ? parsed : parsed.data || parsed.records || [];
+            allRecords = list.map(normalizeRecord);
+          } else {
+            allRecords = parseCSV(rawText).map(normalizeRecord);
+          }
+        }
+
+        renderTable();
+        const nowStr = new Date().toLocaleTimeString("ar-EG", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        document.getElementById("lastUpdatedText").textContent =
+          `آخر تحديث: ${nowStr}${!DATA_SOURCE_URL ? " (وضع البيانات التجريبية — اربط DATA_SOURCE_URL بالشيت الحي)" : ""}`;
+      } catch (err) {
+        console.error("Dashboard load error:", err);
+        document.getElementById("lastUpdatedText").textContent =
+          "تعذر جلب البيانات الحية — تحقق من رابط المصدر أو صلاحيات النشر";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "تحديث البيانات الآن";
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadDashboardData);
+  </script>
+</body>
+</html>
